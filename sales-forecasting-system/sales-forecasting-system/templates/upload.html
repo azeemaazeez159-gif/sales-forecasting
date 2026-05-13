@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Sales CSV - Sales Forecasting</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="page-header">
+            <div>
+                <h1><span class="icon icon-upload icon-lg" aria-hidden="true"></span> Upload Sales Data</h1>
+                <p>Import a CSV file with date and sales columns.</p>
+            </div>
+            <nav class="nav-actions" aria-label="Upload navigation">
+                <a href="/" class="btn btn-secondary"><span class="icon icon-home" aria-hidden="true"></span>Home</a>
+                <a href="/dashboard/" class="btn btn-secondary"><span class="icon icon-dashboard" aria-hidden="true"></span>Dashboard</a>
+            </nav>
+        </header>
+
+        {% if error %}
+            <div class="alert-box alert-error">
+                <span class="icon icon-alert" aria-hidden="true"></span>
+                <span>{{ error }}</span>
+            </div>
+        {% endif %}
+
+        {% if success %}
+            <div class="alert-box alert-success">
+                <span class="icon icon-check" aria-hidden="true"></span>
+                <span>Your file has been uploaded successfully.</span>
+            </div>
+
+            <section class="upload-success-card">
+                <div class="section-header">
+                    <h2 class="section-title"><span class="icon icon-check" aria-hidden="true"></span>Upload Summary</h2>
+                    <a href="/forecast/{{ dataset_id }}" class="btn btn-primary"><span class="icon icon-arrow-right" aria-hidden="true"></span>View Forecast</a>
+                </div>
+                <div class="upload-summary summary-grid">
+                    <div class="summary-item">
+                        <span class="summary-label">Rows Imported</span>
+                        <div class="summary-value">{{ inserted_count }}</div>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Status</span>
+                        <div class="summary-value">Ready</div>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+
+        <div class="upload-layout">
+            {% if not success %}
+                <section class="upload-container">
+                    <div class="compact-header">
+                        <div>
+                            <h2 class="section-title"><span class="icon icon-file" aria-hidden="true"></span>Choose CSV File</h2>
+                            <p class="section-subtitle">Required columns: <code>date</code> and <code>sales</code>.</p>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="/upload/file" enctype="multipart/form-data" id="uploadForm">
+                        <div class="file-upload-area" id="uploadArea">
+                            <span class="icon icon-upload icon-lg" aria-hidden="true"></span>
+                            <label for="file">Select file or drag it here</label>
+                            <p>CSV only, up to 50 MB</p>
+                            <input id="file" type="file" name="file" accept=".csv">
+                            <div class="file-name-display" id="fileName"></div>
+                        </div>
+
+                        <div class="upload-requirements mt-12">
+                            <div class="requirement-item">
+                                <span class="icon icon-check" aria-hidden="true"></span>
+                                <div class="requirement-text"><strong>CSV Format</strong><br>Comma-separated values</div>
+                            </div>
+                            <div class="requirement-item">
+                                <span class="icon icon-check" aria-hidden="true"></span>
+                                <div class="requirement-text"><strong>Required Columns</strong><br>date and sales</div>
+                            </div>
+                            <div class="requirement-item">
+                                <span class="icon icon-check" aria-hidden="true"></span>
+                                <div class="requirement-text"><strong>Date Format</strong><br>YYYY-MM-DD</div>
+                            </div>
+                            <div class="requirement-item">
+                                <span class="icon icon-check" aria-hidden="true"></span>
+                                <div class="requirement-text"><strong>Sales Values</strong><br>Numbers accepted</div>
+                            </div>
+                        </div>
+
+                        <div class="button-row justify-end mt-12">
+                            <button type="submit" class="submit-button"><span class="icon icon-upload" aria-hidden="true"></span>Upload & Process</button>
+                        </div>
+                    </form>
+                </section>
+            {% endif %}
+
+            <section class="example-section">
+                <div class="section-header">
+                    <h2 class="section-title"><span class="icon icon-table" aria-hidden="true"></span>CSV Format Example</h2>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>date</th>
+                                <th>sales</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>2025-01-01</code></td>
+                                <td><code>1500</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>2025-01-02</code></td>
+                                <td><code>1620</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>2025-01-03</code></td>
+                                <td><code>1580</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <footer class="upload-footer">
+            <p>&copy; 2026 Sales Forecasting System. All rights reserved.</p>
+        </footer>
+    </main>
+
+    <script>
+        const uploadArea = document.getElementById("uploadArea");
+        const fileInput = document.getElementById("file");
+        const fileName = document.getElementById("fileName");
+        const uploadForm = document.getElementById("uploadForm");
+
+        if (uploadArea && fileInput && fileName && uploadForm) {
+            uploadArea.addEventListener("dragover", (event) => {
+                event.preventDefault();
+                uploadArea.classList.add("dragover");
+            });
+
+            uploadArea.addEventListener("dragleave", () => {
+                uploadArea.classList.remove("dragover");
+            });
+
+            uploadArea.addEventListener("drop", (event) => {
+                event.preventDefault();
+                uploadArea.classList.remove("dragover");
+
+                const files = event.dataTransfer.files;
+                if (files.length > 0) {
+                    fileInput.files = files;
+                    updateFileName(files[0].name);
+                }
+            });
+
+            uploadArea.addEventListener("click", (event) => {
+                if (event.target !== fileInput) {
+                    fileInput.click();
+                }
+            });
+
+            fileInput.addEventListener("click", (event) => {
+                event.stopPropagation();
+            });
+
+            fileInput.addEventListener("change", (event) => {
+                if (event.target.files.length > 0) {
+                    updateFileName(event.target.files[0].name);
+                }
+            });
+
+            uploadForm.addEventListener("submit", (event) => {
+                const selectedFile = fileInput.files[0];
+
+                if (!selectedFile) {
+                    event.preventDefault();
+                    showFileError("Please select a CSV file before uploading.");
+                    return;
+                }
+
+                if (!selectedFile.name.toLowerCase().endsWith(".csv")) {
+                    event.preventDefault();
+                    showFileError("Only CSV files are allowed.");
+                    return;
+                }
+            });
+        }
+
+        function updateFileName(name) {
+            fileName.textContent = "Selected: " + name;
+            fileName.classList.add("show");
+            fileName.classList.remove("error");
+            uploadArea.classList.remove("has-error");
+        }
+
+        function showFileError(message) {
+            fileName.textContent = message;
+            fileName.classList.add("show", "error");
+            uploadArea.classList.add("has-error");
+        }
+    </script>
+</body>
+</html>

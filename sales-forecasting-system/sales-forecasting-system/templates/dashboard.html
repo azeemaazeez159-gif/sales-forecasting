@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sales Forecasting</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="page-header">
+            <div>
+                <h1><span class="icon icon-dashboard icon-lg" aria-hidden="true"></span> Dashboard</h1>
+                <p>Monitor datasets, forecasts, and latest model metrics.</p>
+            </div>
+            <nav class="nav-actions" aria-label="Dashboard navigation">
+                <a href="/" class="btn btn-secondary"><span class="icon icon-home" aria-hidden="true"></span>Home</a>
+                <a href="/upload/" class="btn btn-primary"><span class="icon icon-upload" aria-hidden="true"></span>Upload Dataset</a>
+            </nav>
+        </header>
+
+        <section class="summary-grid">
+            <article class="summary-card">
+                <span class="icon icon-database summary-card-icon" aria-hidden="true"></span>
+                <span class="summary-card-label">Total Datasets</span>
+                <div class="summary-card-value">{{ summary.total_datasets }}</div>
+            </article>
+            <article class="summary-card">
+                <span class="icon icon-table summary-card-icon" aria-hidden="true"></span>
+                <span class="summary-card-label">Sales Rows</span>
+                <div class="summary-card-value">{{ summary.total_sales_rows }}</div>
+            </article>
+            <article class="summary-card">
+                <span class="icon icon-target summary-card-icon" aria-hidden="true"></span>
+                <span class="summary-card-label">Predictions</span>
+                <div class="summary-card-value">{{ summary.total_predictions }}</div>
+            </article>
+        </section>
+
+        {% if summary.latest_dataset %}
+            <section class="latest-dataset-card">
+                <div class="section-header">
+                    <h2 class="section-title"><span class="icon icon-file" aria-hidden="true"></span>Latest Dataset</h2>
+                    <span class="badge-info"><span class="icon icon-check" aria-hidden="true"></span>Most Recent</span>
+                </div>
+                <div class="dataset-info">
+                    <div>
+                        <span class="meta-label">Filename</span>
+                        <p class="meta-value">{{ summary.latest_dataset.original_filename }}</p>
+                    </div>
+                    <div>
+                        <span class="meta-label">Rows Imported</span>
+                        <p class="meta-value">{{ summary.latest_dataset.row_count }}</p>
+                    </div>
+                    <div>
+                        <span class="meta-label">Uploaded</span>
+                        <p>{{ summary.latest_dataset.uploaded_at }}</p>
+                    </div>
+                    <div>
+                        <span class="meta-label">Action</span>
+                        <a href="/forecast/{{ summary.latest_dataset.id }}" class="btn btn-primary action-button"><span class="icon icon-chart" aria-hidden="true"></span>Generate Forecast</a>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+
+        {% if summary.latest_metrics %}
+            <section class="table-container">
+                <div class="table-header">
+                    <h3><span class="icon icon-chart" aria-hidden="true"></span>Latest Model Metrics</h3>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Dataset</th>
+                                <th>Model</th>
+                                <th>MAE</th>
+                                <th>RMSE</th>
+                                <th>MAPE</th>
+                                <th>Generated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{{ summary.latest_metrics.original_filename }}</td>
+                                <td>{{ summary.latest_metrics.model_name }}</td>
+                                <td class="sales-value">{{ summary.latest_metrics.mae }}</td>
+                                <td class="sales-value">{{ summary.latest_metrics.rmse }}</td>
+                                <td class="sales-value">{{ summary.latest_metrics.mape }}%</td>
+                                <td>{{ summary.latest_metrics.created_at }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+
+        <section class="table-container">
+            <div class="table-header">
+                <h3><span class="icon icon-database" aria-hidden="true"></span>Uploaded Datasets</h3>
+                <a href="/upload/" class="btn btn-light"><span class="icon icon-upload" aria-hidden="true"></span>Add</a>
+            </div>
+            {% if datasets %}
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>File</th>
+                                <th>Rows</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dataset in datasets %}
+                                <tr>
+                                    <td>#{{ dataset.id }}</td>
+                                    <td>{{ dataset.original_filename }}</td>
+                                    <td>{{ dataset.row_count }}</td>
+                                    <td>{{ dataset.uploaded_at }}</td>
+                                    <td>
+                                        <div class="inline-actions">
+                                            <a href="/forecast/{{ dataset.id }}" class="btn btn-primary action-button"><span class="icon icon-chart" aria-hidden="true"></span>Forecast</a>
+                                            <form class="inline-form" method="POST" action="/dashboard/dataset/{{ dataset.id }}/delete" onsubmit="return confirm('Delete this dataset and all related sales, predictions, and metrics?');">
+                                                <button type="submit" class="btn btn-danger icon-btn" title="Delete dataset" aria-label="Delete {{ dataset.original_filename }}">
+                                                    <span class="icon icon-trash" aria-hidden="true"></span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="icon icon-file icon-lg empty-state-icon" aria-hidden="true"></span>
+                    <p class="empty-state-text">No datasets uploaded yet</p>
+                    <a href="/upload/" class="btn btn-primary"><span class="icon icon-upload" aria-hidden="true"></span>Upload First Dataset</a>
+                </div>
+            {% endif %}
+        </section>
+
+        <footer class="dashboard-footer">
+            <p>&copy; 2026 Sales Forecasting System. All rights reserved.</p>
+        </footer>
+    </main>
+</body>
+</html>

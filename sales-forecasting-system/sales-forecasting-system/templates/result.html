@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forecast Result - Sales Forecasting</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+</head>
+<body {% if dataset %}data-dataset-id="{{ dataset.id }}"{% endif %}>
+    <main class="app-shell">
+        <header class="page-header">
+            <div>
+                <h1><span class="icon icon-chart icon-lg" aria-hidden="true"></span> Sales Forecast Results</h1>
+                <p>Generate predictions and review recent sales, chart, and metrics.</p>
+            </div>
+            <nav class="nav-actions" aria-label="Forecast navigation">
+                <a href="/dashboard/" class="btn btn-secondary"><span class="icon icon-arrow-left" aria-hidden="true"></span>Dashboard</a>
+                <a href="/upload/" class="btn btn-primary"><span class="icon icon-upload" aria-hidden="true"></span>Upload Data</a>
+            </nav>
+        </header>
+
+        {% if error %}
+            <div class="alert-error">
+                <span class="icon icon-alert" aria-hidden="true"></span>
+                <span>{{ error }}</span>
+            </div>
+        {% endif %}
+
+        {% if dataset %}
+            <section class="dataset-card">
+                <div class="section-header">
+                    <div>
+                        <span class="meta-label">Active Dataset</span>
+                        <div class="dataset-name">{{ dataset.original_filename }}</div>
+                    </div>
+                    <span class="dataset-badge"><span class="icon icon-check" aria-hidden="true"></span>Ready</span>
+                </div>
+                <div class="dataset-meta">
+                    <div>
+                        <span class="meta-label">Total Rows</span>
+                        <span class="meta-value">{{ dataset.row_count }}</span>
+                    </div>
+                    <div>
+                        <span class="meta-label">Dataset ID</span>
+                        <span class="meta-value">#{{ dataset.id }}</span>
+                    </div>
+                    <div>
+                        <span class="meta-label">Status</span>
+                        <span class="meta-value text-success">Ready</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="forecast-form-card">
+                <div class="section-header">
+                    <h2 class="form-title"><span class="icon icon-play" aria-hidden="true"></span>Generate Forecast</h2>
+                </div>
+                <form method="POST">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="period">Forecast Period</label>
+                            <select id="period" name="period">
+                                <option value="30">Monthly - 30 days</option>
+                                <option value="7">Weekly - 7 days</option>
+                                <option value="90">Quarterly - 90 days</option>
+                                <option value="365">Yearly - 365 days</option>
+                                <option value="custom">Custom days</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="days">Custom Days</label>
+                            <input id="days" type="number" name="days" min="1" max="365" value="30">
+                        </div>
+                        <div class="button-row">
+                            <button type="submit" class="submit-button"><span class="icon icon-chart" aria-hidden="true"></span>Generate Forecast</button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            {% if metrics %}
+                {% if metrics.mape is not none and metrics.mape <= 10 %}
+                    <div class="metric-status">
+                        <span class="icon icon-check" aria-hidden="true"></span>
+                        <span>This forecast looks good on the saved test check. MAPE is {{ metrics.mape }}%, which means the average percentage error is low.</span>
+                    </div>
+                {% else %}
+                    <div class="metric-status caution">
+                        <span class="icon icon-alert" aria-hidden="true"></span>
+                        <span>Accuracy needs more review. Add more historical rows or compare predictions with real future sales.</span>
+                    </div>
+                {% endif %}
+                <section class="metrics-grid">
+                    <article class="metric-card">
+                        <span class="metric-label">Model</span>
+                        <div class="metric-value">{{ metrics.model_name }}</div>
+                        <p class="metric-help">The forecasting method selected after comparing available models on recent historical data.</p>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-label">MAE</span>
+                        <div class="metric-value">{{ metrics.mae if metrics.mae is not none else "N/A" }}</div>
+                        <p class="metric-help">Mean Absolute Error. On average, predictions were about {{ metrics.mae if metrics.mae is not none else "N/A" }} sales units away from the real values. Lower is better.</p>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-label">RMSE</span>
+                        <div class="metric-value">{{ metrics.rmse if metrics.rmse is not none else "N/A" }}</div>
+                        <p class="metric-help">Root Mean Squared Error. This also measures error, but it penalizes larger mistakes more strongly. Lower is better.</p>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-label">MAPE</span>
+                        <div class="metric-value">{% if metrics.mape is not none %}{{ metrics.mape }}%{% else %}N/A{% endif %}</div>
+                        <p class="metric-help">Mean Absolute Percentage Error. Here, {{ metrics.mape if metrics.mape is not none else "N/A" }}% means predictions were off by about that percentage on average. Lower is better.</p>
+                    </article>
+                </section>
+                {% if metrics.notes %}
+                    <div class="warning">
+                        <span class="icon icon-alert" aria-hidden="true"></span>
+                        <span>{{ metrics.notes }}</span>
+                    </div>
+                {% endif %}
+            {% endif %}
+
+            {% if business_insights %}
+                <section class="card">
+                    <div class="section-header">
+                        <h2 class="section-title"><span class="icon icon-target" aria-hidden="true"></span>Business Insights</h2>
+                        <button type="button" class="btn btn-light" onclick="window.print()"><span class="icon icon-download" aria-hidden="true"></span>Print Report</button>
+                    </div>
+                    <div class="insights-grid">
+                        <article class="insight-card featured">
+                            <span class="metric-label">Expected Sales</span>
+                            <div class="insight-value">{{ business_insights.total_forecast }}</div>
+                            <p class="insight-note">Total forecasted sales for the next {{ business_insights.forecast_days }} days.</p>
+                        </article>
+                        <article class="insight-card">
+                            <span class="metric-label">Average Per Day</span>
+                            <div class="insight-value">{{ business_insights.average_forecast }}</div>
+                            <p class="insight-note">Useful for daily budgeting and stock planning.</p>
+                        </article>
+                        <article class="insight-card">
+                            <span class="metric-label">Trend</span>
+                            <div class="insight-value">{{ business_insights.trend_label }}</div>
+                            <p class="insight-note">{{ business_insights.trend_message }} Change: {{ business_insights.trend_percent }}%.</p>
+                        </article>
+                        <article class="insight-card">
+                            <span class="metric-label">Highest Forecast Day</span>
+                            <div class="insight-value">{{ business_insights.highest_value }}</div>
+                            <p class="insight-note">{{ business_insights.highest_date }}</p>
+                        </article>
+                        <article class="insight-card">
+                            <span class="metric-label">Lowest Forecast Day</span>
+                            <div class="insight-value">{{ business_insights.lowest_value }}</div>
+                            <p class="insight-note">{{ business_insights.lowest_date }}</p>
+                        </article>
+                        <article class="insight-card">
+                            <span class="metric-label">Inventory Planning</span>
+                            <div class="insight-value">{{ business_insights.inventory_buffer }}</div>
+                            <p class="insight-note">Suggested daily stock/revenue buffer using 15% above predicted average.</p>
+                        </article>
+                        <article class="insight-card">
+                            <span class="metric-label">Budget Baseline</span>
+                            <div class="insight-value">{{ business_insights.budget_baseline }}</div>
+                            <p class="insight-note">Planning baseline using 70% of expected sales for operating decisions.</p>
+                        </article>
+                        {% if business_insights.recent_average %}
+                            <article class="insight-card">
+                                <span class="metric-label">Recent Average</span>
+                                <div class="insight-value">{{ business_insights.recent_average }}</div>
+                                <p class="insight-note">Average from the latest available historical rows.</p>
+                            </article>
+                        {% endif %}
+                    </div>
+                </section>
+            {% endif %}
+
+            <div class="chart-grid">
+                <section class="chart-container">
+                    <div class="section-header">
+                        <h2 class="chart-title"><span class="icon icon-chart" aria-hidden="true"></span>Sales Forecast Chart</h2>
+                    </div>
+                    {% if predictions %}
+                        <div class="chart-wrapper">
+                            <canvas id="forecastChart"></canvas>
+                        </div>
+                        <p id="chart-status" class="chart-status">Loading chart...</p>
+                    {% else %}
+                        <div class="empty-state">
+                            <span class="icon icon-chart icon-lg empty-state-icon" aria-hidden="true"></span>
+                            <p class="empty-state-text">No forecast data available</p>
+                            <p>Generate a forecast to view the chart.</p>
+                        </div>
+                    {% endif %}
+                </section>
+
+                <section class="chart-container">
+                    <div class="section-header">
+                        <div>
+                            <h2 class="chart-title"><span class="icon icon-table" aria-hidden="true"></span>Forecast Breakdown</h2>
+                            <p class="section-subtitle">Spot high-demand and low-demand days for planning.</p>
+                        </div>
+                    </div>
+                    {% if predictions %}
+                        <div class="chart-wrapper chart-wrapper-sm">
+                            <canvas id="forecastBarChart"></canvas>
+                        </div>
+                        <p id="bar-chart-status" class="chart-status">Loading breakdown...</p>
+                    {% else %}
+                        <div class="empty-state">
+                            <span class="icon icon-table icon-lg empty-state-icon" aria-hidden="true"></span>
+                            <p class="empty-state-text">No forecast breakdown available</p>
+                            <p>Generate a forecast to view daily predicted sales bars.</p>
+                        </div>
+                    {% endif %}
+                </section>
+            </div>
+
+            <section class="table-container">
+                <div class="table-header">
+                    <h3><span class="icon icon-table" aria-hidden="true"></span>Recent Sales Data</h3>
+                </div>
+                {% if recent_sales %}
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Sales Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in recent_sales %}
+                                    <tr>
+                                        <td>{{ row.date.date() }}</td>
+                                        <td class="sales-value">{{ row.sales }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p class="empty-state-text">No sales data available</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="table-container">
+                <div class="table-header">
+                    <h3><span class="icon icon-target" aria-hidden="true"></span>Predictions</h3>
+                    {% if predictions %}
+                        <a href="/forecast/{{ dataset.id }}/export" class="btn btn-success export-button"><span class="icon icon-download" aria-hidden="true"></span>Download CSV</a>
+                    {% endif %}
+                </div>
+                {% if predictions %}
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Predicted Sales</th>
+                                    <th>Model</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for prediction in predictions %}
+                                    <tr>
+                                        <td>{{ prediction.prediction_date }}</td>
+                                        <td class="sales-value">{{ prediction.predicted_sales }}</td>
+                                        <td>{{ prediction.model_name }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <span class="icon icon-target icon-lg empty-state-icon" aria-hidden="true"></span>
+                        <p class="empty-state-text">No predictions generated yet</p>
+                        <p>Use the forecast form above to generate predictions.</p>
+                    </div>
+                {% endif %}
+            </section>
+        {% endif %}
+
+        <footer class="forecast-footer">
+            <p>&copy; 2026 Sales Forecasting System. All rights reserved.</p>
+        </footer>
+    </main>
+
+    <script>
+        const datasetId = document.body.dataset.datasetId;
+        if (datasetId) {
+            window.addEventListener("DOMContentLoaded", () => loadForecastChart(datasetId));
+        }
+
+        const periodSelect = document.getElementById("period");
+        const daysInput = document.getElementById("days");
+
+        if (periodSelect && daysInput) {
+            periodSelect.addEventListener("change", () => {
+                if (periodSelect.value !== "custom") {
+                    daysInput.value = periodSelect.value;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
